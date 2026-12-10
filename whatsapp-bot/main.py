@@ -62,6 +62,20 @@ async def receive_message(request: Request) -> dict[str, str]:
 
     # Meta also sends webhook events for delivery and read receipts.
     if "messages" not in entry:
+        for status in entry.get("statuses", []):
+            if not isinstance(status, dict) or status.get("status") != "failed":
+                continue
+            for error in status.get("errors", []):
+                if not isinstance(error, dict):
+                    continue
+                error_data = error.get("error_data")
+                details = error_data.get("details") if isinstance(error_data, dict) else None
+                logger.error(
+                    "WhatsApp message delivery failed: code=%s title=%s details=%s",
+                    error.get("code"),
+                    error.get("title"),
+                    details,
+                )
         return {"status": "ignored"}
 
     try:
